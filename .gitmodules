@@ -1,0 +1,3 @@
+[submodule "c/nitro-fuzz/pinned"]
+	path = c/nitro-fuzz/pinned
+	url = ../brotli.git
