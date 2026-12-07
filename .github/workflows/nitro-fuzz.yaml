@@ -1,0 +1,33 @@
+# Copyright 2026 Offchain Labs.
+#
+# Distributed under MIT license.
+# See file LICENSE for detail or copy at https://opensource.org/licenses/MIT
+
+# Workflow for fuzzing with the nitro-fuzz corpus.
+
+name: NitroFuzz
+on: [pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  NitroFuzzing:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        submodules: recursive
+    - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
+      with:
+        github_access_token: ${{ secrets.GITHUB_TOKEN }}
+    - uses: nicknovitski/nix-develop@9be7cfb4b10451d3390a75dc18ad0465bed4932a
+      with:
+        arguments: "./c/nitro-fuzz"
+    - run: |
+        cmake -S c/nitro-fuzz -B build -DENABLE_COVERAGE=ON
+        cmake --build build --target coverage --parallel
