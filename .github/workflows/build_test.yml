@@ -20,6 +20,7 @@ concurrency:
 jobs:
   ubuntu_build:
     name: Build and test ${{ matrix.name }}
+    if: false  # Disable on `OffchainLabs/brotli`
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     defaults:
       run:

@@ -78,6 +78,11 @@ typedef struct HasherSearchResult {
      for this use.
    * The number has been tuned heuristically against compression benchmarks. */
 static const uint32_t kHashMul32 = 0x1E35A7BD;
+/* Multiplier used by the "quickly" hashers (H2, H3, H4, H54) before v1.1.0.
+   Kept so encoder output stays byte-identical to the previously pinned
+   version (f4153a0). */
+static const uint64_t kHashMul64Quickly =
+    BROTLI_MAKE_UINT64_T(0x1E35A7BD, 0x1E35A7BD);
 static const uint64_t kHashMul64 =
     BROTLI_MAKE_UINT64_T(0x1FE35A7Bu, 0xD3579BD3u);
 
