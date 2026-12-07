@@ -15,6 +15,7 @@ concurrency:
 jobs:
   Fuzzing:
     runs-on: ubuntu-latest
+    if: false  # Disable on `OffchainLabs/brotli`
     steps:
     - name: Build Fuzzers
       uses: google/oss-fuzz/infra/cifuzz/actions/build_fuzzers@master
