@@ -19,10 +19,15 @@
 static BROTLI_INLINE size_t FN(HashTypeLength)(void) { return 8; }
 static BROTLI_INLINE size_t FN(StoreLookahead)(void) { return 8; }
 
-/* HashBytes is the function that chooses the bucket to place the address in. */
+/* HashBytes is the function that chooses the bucket to place the address in.
+   Uses the pre-v1.1.0 formulation (mask the low 5 bytes, multiply, take the
+   top 15 bits) so encoder output stays byte-identical to the previously
+   pinned version (f4153a0). v1.1.0 instead multiplies by (hash_mul << 24),
+   which selects bits 25..39 of the same product and so different buckets. */
 static BROTLI_INLINE size_t FN(HashBytes)(const uint8_t* BROTLI_RESTRICT data,
                                           uint64_t hash_mul) {
-  const uint64_t h = BROTLI_UNALIGNED_LOAD64LE(data) * hash_mul;
+  const uint64_t hash_mask = (~((uint64_t)0U)) >> (64 - 5 * 8);
+  const uint64_t h = (BROTLI_UNALIGNED_LOAD64LE(data) & hash_mask) * hash_mul;
   /* The higher bits contain more mixture from the multiplication,
      so we take our results from there. */
   return (size_t)(h >> (64 - 15));
@@ -60,7 +65,9 @@ static void FN(Initialize)(
   self->common_ = common;
 
   BROTLI_UNUSED(params);
-  self->hash_mul_ = kHashMul64 << (64 - 5 * 8);
+  /* Not shifted: see HashBytes. kHashMul64 here equals the old
+     kHashMul64Long. */
+  self->hash_mul_ = kHashMul64;
   BROTLI_DCHECK(common->params.bucket_bits == 15);
   self->bucket_size_ = (size_t)1 << common->params.bucket_bits;
   self->block_bits_ = common->params.block_bits;
