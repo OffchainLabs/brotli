@@ -19,6 +19,12 @@ else()
   message(STATUS "Build type is '${CMAKE_BUILD_TYPE}'")
 endif()
 
+include(CheckSymbolExists)
+check_symbol_exists("__riscv" "" BROTLI_RISCV)
+if(BROTLI_RISCV)
+  message("-- Compiler is RISC-V")
+endif()
+
 include(CheckCSourceCompiles)
 check_c_source_compiles(
   "#if defined(__EMSCRIPTEN__)
@@ -116,7 +122,7 @@ elseif(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
   set(CMAKE_INSTALL_NAME_DIR "${CMAKE_INSTALL_PREFIX}/lib")
 endif()
 
-if(BROTLI_EMSCRIPTEN)
+if(BROTLI_EMSCRIPTEN OR BROTLI_RISCV)
   set(BUILD_SHARED_LIBS OFF)
 endif()
 
@@ -152,7 +158,7 @@ foreach(lib ${BROTLI_LIBRARIES_CORE})
   set_property(TARGET ${lib} APPEND PROPERTY INTERFACE_INCLUDE_DIRECTORIES "$<BUILD_INTERFACE:${BROTLI_INCLUDE_DIRS}>")
 endforeach()
 
-if(NOT BROTLI_EMSCRIPTEN)
+if(NOT BROTLI_EMSCRIPTEN AND NOT BROTLI_RISCV)
 target_link_libraries(brotlidec brotlicommon)
 target_link_libraries(brotlienc brotlicommon)
 endif()
@@ -168,16 +174,20 @@ if(BROTLI_PARENT_DIRECTORY)
   set(BROTLI_LIBRARIES "${BROTLI_LIBRARIES}" PARENT_SCOPE)
 endif()
 
-# Build the brotli executable
-add_executable(brotli c/tools/brotli.c)
-target_link_libraries(brotli ${BROTLI_LIBRARIES})
+if(NOT BROTLI_RISCV)
+  # Build the brotli executable
+  add_executable(brotli c/tools/brotli.c)
+  target_link_libraries(brotli ${BROTLI_LIBRARIES})
+endif()
 
 # Installation
 if(NOT BROTLI_BUNDLED_MODE)
-  install(
-    TARGETS brotli
-    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+  if(NOT BROTLI_RISCV)
+    install(
+      TARGETS brotli
+      RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+  endif()
 
   install(
     TARGETS ${BROTLI_LIBRARIES_CORE}
@@ -229,7 +239,7 @@ if(NOT BROTLI_DISABLE_TESTS)
   endif()
 endif()
 
-if(NOT BROTLI_DISABLE_TESTS)
+if(NOT BROTLI_DISABLE_TESTS AND NOT BROTLI_RISCV)
   include(CTest)
   enable_testing()
 
